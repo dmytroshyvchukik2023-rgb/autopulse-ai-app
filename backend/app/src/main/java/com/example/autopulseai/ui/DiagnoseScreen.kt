@@ -1,0 +1,327 @@
+package com.example.autopulseai.ui
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.example.autopulseai.network.DiagnoseResponse
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DiagnoseScreen(
+    viewModel: DiagnoseViewModel,
+    modifier: Modifier = Modifier
+) {
+    val uiState by viewModel.uiState.collectAsState()
+    val validationError by viewModel.validationError.collectAsState()
+
+    var makeText by remember { mutableStateOf(viewModel.make) }
+    var yearText by remember { mutableStateOf(viewModel.year) }
+    var mileageText by remember { mutableStateOf(viewModel.mileage) }
+    var descText by remember { mutableStateOf(viewModel.description) }
+    var warningChecked by remember { mutableStateOf(viewModel.warningLight) }
+
+    val scrollState = rememberScrollState()
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("AutoPulse AI - Автодіагностика") },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            )
+        },
+        modifier = modifier
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(16.dp)
+                .verticalScroll(scrollState),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            // Input Form Card
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = "Параметри автомобіля",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    OutlinedTextField(
+                        value = makeText,
+                        onValueChange = {
+                            makeText = it
+                            viewModel.make = it
+                        },
+                        label = { Text("Марка та модель (напр. Toyota Camry)") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
+                    )
+
+                    OutlinedTextField(
+                        value = yearText,
+                        onValueChange = {
+                            yearText = it
+                            viewModel.year = it
+                        },
+                        label = { Text("Рік випуску (1980 - 2026)") },
+                        modifier = Modifier.fillMaxWidth(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true
+                    )
+
+                    OutlinedTextField(
+                        value = mileageText,
+                        onValueChange = {
+                            mileageText = it
+                            viewModel.mileage = it
+                        },
+                        label = { Text("Пробіг (км)") },
+                        modifier = Modifier.fillMaxWidth(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true
+                    )
+
+                    OutlinedTextField(
+                        value = descText,
+                        onValueChange = {
+                            descText = it
+                            viewModel.description = it
+                        },
+                        label = { Text("Опис симптому або звуку") },
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 3
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(
+                            checked = warningChecked,
+                            onCheckedChange = {
+                                warningChecked = it
+                                viewModel.warningLight = it
+                            }
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(text = "Горить індикатор Check Engine / Попередження")
+                    }
+
+                    // Validation Error Banner
+                    validationError?.let { err ->
+                        Text(
+                            text = err,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+
+                    Button(
+                        onClick = { viewModel.diagnose() },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = uiState !is DiagnoseUiState.Loading
+                    ) {
+                        if (uiState is DiagnoseUiState.Loading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(24.dp),
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                strokeWidth = 2.dp
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Діагностика...")
+                        } else {
+                            Text("Діагностувати")
+                        }
+                    }
+                }
+            }
+
+            // Results / Loading / Error states
+            when (val state = uiState) {
+                is DiagnoseUiState.Loading -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(32.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
+                    }
+                }
+                is DiagnoseUiState.Success -> {
+                    ResultCard(result = state.result)
+                }
+                is DiagnoseUiState.Error -> {
+                    ErrorCard(
+                        message = state.message,
+                        onRetry = { viewModel.diagnose() }
+                    )
+                }
+                is DiagnoseUiState.Idle -> {
+                    // Initial empty state
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ResultCard(result: DiagnoseResponse) {
+    val urgencyColor = when (result.urgency.lowercase()) {
+        "high", "critical", "висока", "критична" -> Color(0xFFD32F2F)
+        "medium", "moderate", "середня" -> Color(0xFFED6C02)
+        else -> Color(0xFF2E7D32)
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Результат діагностики",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
+                // Urgency Badge
+                Surface(
+                    color = urgencyColor,
+                    shape = MaterialTheme.shapes.small
+                ) {
+                    Text(
+                        text = "Терміновість: ${result.urgency.uppercase()}",
+                        color = Color.White,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            HorizontalDivider()
+
+            Text(
+                text = "Система: ${result.systemUa} (${result.system})",
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold
+            )
+
+            Text(
+                text = "Ймовірність: ${(result.confidence * 100).toInt()}%",
+                style = MaterialTheme.typography.bodyMedium
+            )
+
+            Text(
+                text = "Рекомендація:\n${result.advice}",
+                style = MaterialTheme.typography.bodyMedium
+            )
+
+            Text(
+                text = "Орієнтовна вартість: ${result.costUah.min} - ${result.costUah.max} грн",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium
+            )
+
+            Text(
+                text = "Час ремонту: ${result.durationHours.min} - ${result.durationHours.max} год.",
+                style = MaterialTheme.typography.bodyMedium
+            )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            // Disclaimer
+            Surface(
+                color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
+                shape = MaterialTheme.shapes.extraSmall
+            ) {
+                Text(
+                    text = "⚠️ Застереження: ${result.disclaimer}",
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(8.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun ErrorCard(
+    message: String,
+    onRetry: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = "Помилка діагностики",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+                fontWeight = FontWeight.Bold
+            )
+
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onErrorContainer
+            )
+
+            Button(
+                onClick = onRetry,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError
+                )
+            ) {
+                Text("Спробувати ще раз")
+            }
+        }
+    }
+}
