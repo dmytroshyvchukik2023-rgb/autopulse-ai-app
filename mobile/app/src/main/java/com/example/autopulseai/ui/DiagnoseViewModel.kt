@@ -36,6 +36,13 @@ class DiagnoseViewModel : ViewModel() {
     private val _validationError = MutableStateFlow<String?>(null)
     val validationError: StateFlow<String?> = _validationError.asStateFlow()
 
+    private val _history = MutableStateFlow<List<DiagnoseResponse>>(emptyList())
+    val history: StateFlow<List<DiagnoseResponse>> = _history.asStateFlow()
+
+    fun clearHistory() {
+        _history.value = emptyList()
+    }
+
     fun resetState() {
         _uiState.value = DiagnoseUiState.Idle
         _validationError.value = null
@@ -79,7 +86,9 @@ class DiagnoseViewModel : ViewModel() {
 
                 val response = RetrofitClient.apiService.diagnose(request)
                 if (response.isSuccessful && response.body() != null) {
-                    _uiState.value = DiagnoseUiState.Success(response.body()!!)
+                    val body = response.body()!!
+                    _uiState.value = DiagnoseUiState.Success(body)
+                    _history.value = (listOf(body) + _history.value).take(20)
                 } else {
                     val message = when (response.code()) {
                         422 -> "Некоректні дані. Перевірте марку, рік, пробіг та опис симптому."
