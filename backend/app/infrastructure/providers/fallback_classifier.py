@@ -39,4 +39,6 @@ class FallbackClassifier:
                 system=prediction.system,
                 confidence=prediction.confidence,
                 source="fallback",
+                is_confident=prediction.is_confident,
+                alternatives=prediction.alternatives,
             )

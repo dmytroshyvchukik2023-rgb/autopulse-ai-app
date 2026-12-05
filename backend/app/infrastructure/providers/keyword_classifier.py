@@ -23,6 +23,7 @@ SYSTEM_KEYWORDS: dict[str, tuple[str, ...]] = {
 
 #: Впевненість правила навмисно нижча за типову впевненість моделі,
 #: щоб у відповіді було видно, що результат отримано спрощеним способом.
+#: Результат правил завжди позначається як ненадійний (is_confident=False).
 RULE_CONFIDENCE = 0.15
 DEFAULT_SYSTEM = "engine"
 
@@ -39,6 +40,16 @@ class KeywordClassifier:
 
         for system, keywords in SYSTEM_KEYWORDS.items():
             if any(keyword in text for keyword in keywords):
-                return Prediction(system=system, confidence=RULE_CONFIDENCE, source="rules")
+                return Prediction(
+                    system=system,
+                    confidence=RULE_CONFIDENCE,
+                    source="rules",
+                    is_confident=False,
+                )
 
-        return Prediction(system=DEFAULT_SYSTEM, confidence=0.1, source="rules")
+        return Prediction(
+            system=DEFAULT_SYSTEM,
+            confidence=0.1,
+            source="rules",
+            is_confident=False,
+        )

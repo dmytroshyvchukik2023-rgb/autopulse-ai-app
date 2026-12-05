@@ -32,14 +32,27 @@ class FakeClassifier:
 
     name = "fake"
 
-    def __init__(self, system: str = "brakes", confidence: float = 0.42):
+    def __init__(
+        self,
+        system: str = "brakes",
+        confidence: float = 0.42,
+        is_confident: bool = True,
+        alternatives: tuple[tuple[str, float], ...] = (),
+    ):
         self._system = system
         self._confidence = confidence
+        self._is_confident = is_confident
+        self._alternatives = alternatives
         self.calls: list[str] = []
 
     def predict(self, description: str) -> Prediction:
         self.calls.append(description)
-        return Prediction(system=self._system, confidence=self._confidence)
+        return Prediction(
+            system=self._system,
+            confidence=self._confidence,
+            is_confident=self._is_confident,
+            alternatives=self._alternatives,
+        )
 
 
 class BrokenClassifier:

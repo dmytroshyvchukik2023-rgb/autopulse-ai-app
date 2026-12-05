@@ -42,6 +42,12 @@ class RangeValue(BaseModel):
     max: float
 
 
+class AlternativeSystemSchema(BaseModel):
+    system: str
+    system_ua: str
+    confidence: float
+
+
 class DiagnoseResponse(BaseModel):
     system: str
     system_ua: str
@@ -54,6 +60,8 @@ class DiagnoseResponse(BaseModel):
     request_id: Optional[str] = None
     diagnosed_at: Optional[str] = None
     source: Optional[str] = None
+    confident: bool = True
+    alternatives: list[AlternativeSystemSchema] = []
 
     @classmethod
     def from_domain(
@@ -76,6 +84,15 @@ class DiagnoseResponse(BaseModel):
             request_id=request_id,
             diagnosed_at=diagnosed_at,
             source=diagnosis.source,
+            confident=diagnosis.confident,
+            alternatives=[
+                AlternativeSystemSchema(
+                    system=item.system,
+                    system_ua=item.system_ua,
+                    confidence=item.confidence,
+                )
+                for item in diagnosis.alternatives
+            ],
         )
 
 

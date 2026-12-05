@@ -3,11 +3,13 @@
 Не знає про FastAPI, HTTP, scikit-learn і JSON-файли. Усі зовнішні залежності
 приходять ззовні через конструктор (constructor injection), тому сервіс
 повністю тестується з fake-реалізаціями.
+
+ЛР6: додано обробку невпевненого результату та список альтернативних систем.
 """
 
 from app.domain.errors import InvalidSymptomDescription
 from app.domain.interfaces import KnowledgeBase, SystemClassifier
-from app.domain.models import Diagnosis, SymptomInput, ValueRange
+from app.domain.models import AlternativeSystem, Diagnosis, SymptomInput, ValueRange
 from app.services.estimation import calculate_urgency, estimate_cost
 
 MIN_DESCRIPTION_LENGTH = 5
@@ -16,6 +18,12 @@ DISCLAIMER = (
     "Увага! Усі розрахунки та оцінки є орієнтовними. "
     "Остаточна вартість та тривалість ремонту визначається "
     "після фізичної діагностики на СТО."
+)
+
+UNCERTAIN_ADVICE = (
+    "Не вдалося надійно визначити несправну систему за цим описом. "
+    "Додайте деталей: коли саме з'являється симптом, на якій швидкості, "
+    "які звуки чи запахи його супроводжують. Нижче — найімовірніші варіанти."
 )
 
 
@@ -46,6 +54,12 @@ class DiagnosisService:
             default_advice=entry["default_advice"],
         )
 
+        # Ненадійний результат не видається за визначену несправність:
+        # рівень терміновості (він рахується правилами й не залежить від моделі)
+        # залишається, а порада чесно повідомляє про обмеження.
+        if not prediction.is_confident and urgency != "red":
+            advice = UNCERTAIN_ADVICE
+
         cost = estimate_cost(entry["cost_uah"], data.year, self._current_year)
         duration = ValueRange(
             min=float(entry["duration_hours"]["min"]),
@@ -62,4 +76,21 @@ class DiagnosisService:
             duration_hours=duration,
             disclaimer=DISCLAIMER,
             source=prediction.source,
+            confident=prediction.is_confident,
+            alternatives=self._build_alternatives(prediction.alternatives),
         )
+
+    def _build_alternatives(
+        self, alternatives: tuple[tuple[str, float], ...]
+    ) -> tuple[AlternativeSystem, ...]:
+        result = []
+        for system, score in alternatives:
+            entry = self._knowledge_base.get(system)
+            result.append(
+                AlternativeSystem(
+                    system=system,
+                    system_ua=entry["system_ua"],
+                    confidence=round(float(score), 4),
+                )
+            )
+        return tuple(result)

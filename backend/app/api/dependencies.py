@@ -24,7 +24,7 @@ def get_classifier() -> SystemClassifier:
     # якщо обрано легкий провайдер.
     from app.infrastructure.providers.sklearn_classifier import SklearnClassifier
 
-    primary = SklearnClassifier()
+    primary = SklearnClassifier(confidence_threshold=settings.confidence_threshold)
     if settings.enable_fallback:
         return FallbackClassifier(primary=primary, secondary=KeywordClassifier())
     return primary

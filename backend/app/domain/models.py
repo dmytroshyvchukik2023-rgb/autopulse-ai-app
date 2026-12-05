@@ -1,6 +1,6 @@
 """Доменні моделі. Не залежать ні від FastAPI, ні від scikit-learn, ні від HTTP."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass(frozen=True)
@@ -16,17 +16,30 @@ class SymptomInput:
 
 @dataclass(frozen=True)
 class Prediction:
-    """Результат роботи класифікатора системи автомобіля."""
+    """Результат роботи класифікатора системи автомобіля.
+
+    `is_confident` — чи перевищує впевненість заданий поріг.
+    `alternatives` — наступні за ймовірністю системи: (код системи, ймовірність).
+    """
 
     system: str
     confidence: float
     source: str = "model"
+    is_confident: bool = True
+    alternatives: tuple[tuple[str, float], ...] = ()
 
 
 @dataclass(frozen=True)
 class ValueRange:
     min: float
     max: float
+
+
+@dataclass(frozen=True)
+class AlternativeSystem:
+    system: str
+    system_ua: str
+    confidence: float
 
 
 @dataclass(frozen=True)
@@ -42,3 +55,5 @@ class Diagnosis:
     duration_hours: ValueRange
     disclaimer: str
     source: str = "model"
+    confident: bool = True
+    alternatives: tuple[AlternativeSystem, ...] = field(default_factory=tuple)
