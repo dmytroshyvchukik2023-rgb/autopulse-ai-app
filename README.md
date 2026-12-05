@@ -9,7 +9,10 @@
 ЛР1 — концепція та архітектура, ЛР2 — MVP, ЛР3 — Knowledge Base та vibe coding,
 ЛР4 — локальні дані, ЛР5 — оптимізація архітектури (**варіант Б, backend на FastAPI**;
 сценарій `POST /diagnose`), ЛР6 — розвиток AI-функціональності (**варіант А,
-розширення наявної функції**).
+розширення наявної функції**), ЛР7 — підсумкова інтеграція, тестування та збірка APK.
+
+**Готова збірка:** [`release/autopulse-ai-v1.0-debug.apk`](release/autopulse-ai-v1.0-debug.apk)
+(debug, 12 МБ, зібрана з commit `ce2e33d`).
 
 ---
 
@@ -74,6 +77,40 @@ autopulse-ai-app/
 ```
 
 ---
+
+## Вимоги до середовища
+
+| Компонент | Вимога |
+|---|---|
+| Android | 7.0 (API 24) і вище; перевірено на Android 11 (API 30) |
+| Android Studio | версія з підтримкою AGP 9.5.3; потрібна лише для збірки з коду |
+| Python | 3.11 і вище |
+| Місце на диску | ≈500 МБ для віртуального середовища backend |
+| Мережа | ПК і пристрій в одній мережі **або** USB/емулятор із `adb reverse` |
+| Інтернет | потрібен лише для встановлення залежностей; AI працює локально без зовнішніх API і ключів |
+
+## Швидкий старт: встановити APK і запустити
+
+```bash
+# 1. backend
+cd backend
+python -m venv .venv
+.venv\Scripts\activate            # Windows
+pip install -r requirements.txt
+python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+
+# 2. у другому вікні — встановити застосунок
+adb install release/autopulse-ai-v1.0-debug.apk
+adb reverse tcp:8000 tcp:8000
+
+# 3. запустити AutoPulseAI з іконки на пристрої
+```
+
+Перевірка, що все піднялося: `curl http://127.0.0.1:8000/health` має повернути
+`{"status":"ok","service":"AutoPulse AI","classifier":"fallback"}`.
+
+Якщо `adb` не в `PATH`, вказуйте повний шлях, наприклад
+`"E:\Android\Sdk\platform-tools\adb.exe"`.
 
 ## Технології
 
@@ -211,6 +248,8 @@ adb reverse tcp:8000 tcp:8000
 - [docs/local-storage.md](docs/local-storage.md) — локальне сховище: вибір технології, структура запису, що не зберігається
 - [docs/refactoring-report.md](docs/refactoring-report.md) — ЛР5: проблеми початкової реалізації, нові межі відповідальності, інтерфейс і реалізації, тести, висновки
 - [docs/ai-evolution-report.md](docs/ai-evolution-report.md) — ЛР6: порівняння версій AI-функції «до/після» на контрольному наборі з 10 прикладів
+- [docs/final-test-report.md](docs/final-test-report.md) — ЛР7: середовище, 10 функціональних перевірок із доказами, знайдені дефекти та виправлення, обмеження фінальної версії
+- [docs/defense-plan.md](docs/defense-plan.md) — план демонстрації на 7–10 хвилин і відповіді на питання до захисту
 
 ---
 
