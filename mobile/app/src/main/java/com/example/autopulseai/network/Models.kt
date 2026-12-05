@@ -56,5 +56,25 @@ data class DiagnoseResponse(
     val requestId: String? = null,
 
     @SerializedName("diagnosed_at")
-    val diagnosedAt: String? = null
+    val diagnosedAt: String? = null,
+
+    @SerializedName("source")
+    val source: String? = null,
+
+    @SerializedName("confident")
+    val confident: Boolean = true,
+
+    @SerializedName("alternatives")
+    val alternatives: List<AlternativeDto> = emptyList()
+)
+
+data class AlternativeDto(
+    @SerializedName("system")
+    val system: String,
+
+    @SerializedName("system_ua")
+    val systemUa: String,
+
+    @SerializedName("confidence")
+    val confidence: Float
 )

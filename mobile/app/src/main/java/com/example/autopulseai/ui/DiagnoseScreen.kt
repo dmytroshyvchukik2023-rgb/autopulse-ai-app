@@ -179,6 +179,7 @@ fun DiagnoseScreen(
                 }
                 is DiagnoseUiState.Success -> {
                     ResultCard(result = state.result)
+                    UncertaintyCard(result = state.result)
                 }
                 is DiagnoseUiState.Error -> {
                     ErrorCard(
@@ -198,10 +199,21 @@ fun DiagnoseScreen(
 
 @Composable
 fun ResultCard(result: DiagnoseResponse) {
-    val urgencyColor = when (result.urgency.lowercase()) {
-        "high", "critical", "висока", "критична" -> Color(0xFFD32F2F)
-        "medium", "moderate", "середня" -> Color(0xFFED6C02)
+    val urgencyKey = result.urgency.lowercase()
+    val urgencyColor = when (urgencyKey) {
+        "red" -> Color(0xFFD32F2F)
+        "yellow" -> Color(0xFFED6C02)
         else -> Color(0xFF2E7D32)
+    }
+    val urgencyLabel = when (urgencyKey) {
+        "red" -> "НЕГАЙНО"
+        "yellow" -> "ОБЕРЕЖНО"
+        else -> "МОЖНА ЇХАТИ"
+    }
+    val urgencyText = when (urgencyKey) {
+        "red" -> "Червоний — не рухатись, потрібен евакуатор"
+        "yellow" -> "Жовтий — їхати обережно до СТО"
+        else -> "Зелений — можна їхати"
     }
 
     Card(
@@ -222,16 +234,19 @@ fun ResultCard(result: DiagnoseResponse) {
             ) {
                 Text(
                     text = "Результат діагностики",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f, fill = false),
+                    maxLines = 2
                 )
+                Spacer(modifier = Modifier.width(8.dp))
                 // Urgency Badge
                 Surface(
                     color = urgencyColor,
                     shape = MaterialTheme.shapes.small
                 ) {
                     Text(
-                        text = "Терміновість: ${result.urgency.uppercase()}",
+                        text = urgencyLabel,
                         color = Color.White,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                         style = MaterialTheme.typography.labelSmall,
@@ -244,6 +259,13 @@ fun ResultCard(result: DiagnoseResponse) {
             }
 
             HorizontalDivider()
+
+            Text(
+                text = "Рівень терміновості: " + urgencyText,
+                style = MaterialTheme.typography.bodyMedium,
+                color = urgencyColor,
+                fontWeight = FontWeight.SemiBold
+            )
 
             Text(
                 text = "Система: ${result.systemUa} (${result.system})",
@@ -262,7 +284,7 @@ fun ResultCard(result: DiagnoseResponse) {
             )
 
             Text(
-                text = "Орієнтовна вартість: ${result.costUah.min} - ${result.costUah.max} грн",
+                text = "Орієнтовна вартість: ${result.costUah.min.toInt()} – ${result.costUah.max.toInt()} грн",
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Medium
             )
