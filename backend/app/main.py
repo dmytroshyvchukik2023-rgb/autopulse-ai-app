@@ -1,4 +1,5 @@
 from fastapi import FastAPI, HTTPException, status
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -27,7 +28,7 @@ app.add_middleware(
 async def validation_exception_handler(request, exc: RequestValidationError):
     return JSONResponse(
         status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-        content={"detail": "Помилка валідації вхідних даних", "errors": exc.errors()},
+        content={"detail": "Помилка валідації вхідних даних", "errors": jsonable_encoder(exc.errors())},
     )
 
 
@@ -53,5 +54,5 @@ def diagnose_issue(request: DiagnoseRequest):
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Не вдалося опрацювати запит діагностики: {str(e)}"
+            detail="Не вдалося опрацювати запит діагностики. Спробуйте змінити опис симптому."
         )

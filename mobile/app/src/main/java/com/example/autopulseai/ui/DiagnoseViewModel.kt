@@ -81,8 +81,12 @@ class DiagnoseViewModel : ViewModel() {
                 if (response.isSuccessful && response.body() != null) {
                     _uiState.value = DiagnoseUiState.Success(response.body()!!)
                 } else {
-                    val errorBody = response.errorBody()?.string() ?: "Невідома помилка сервера"
-                    _uiState.value = DiagnoseUiState.Error("Помилка сервера (код ${response.code()}): $errorBody")
+                    val message = when (response.code()) {
+                        422 -> "Некоректні дані. Перевірте марку, рік, пробіг та опис симптому."
+                        in 500..599 -> "Сервіс тимчасово недоступний. Спробуйте пізніше."
+                        else -> "Не вдалося отримати результат (код ${response.code()})."
+                    }
+                    _uiState.value = DiagnoseUiState.Error(message)
                 }
             } catch (e: HttpException) {
                 _uiState.value = DiagnoseUiState.Error("Помилка мережі (HTTP ${e.code()}): ${e.message()}")

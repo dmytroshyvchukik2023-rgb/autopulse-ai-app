@@ -1,4 +1,16 @@
-.env
+# Python
+__pycache__/
+*.pyc
 .venv/
+.env
+
+# Android / Gradle
 build/
+.gradle/
+local.properties
+*.iml
+captures/
+
+# IDE
 .idea/
+.DS_Store
