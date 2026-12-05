@@ -17,15 +17,21 @@ Kotlin, Jetpack Compose, Material 3.
 | `network/ApiService.kt` | Опис endpoint для Retrofit |
 | `network/RetrofitClient.kt` | Налаштування Retrofit, Gson, OkHttp, таймаути, `BASE_URL` з `BuildConfig` |
 | `network/Models.kt` | DTO: `DiagnoseRequest`, `DiagnoseResponse`, `RangeDto` |
+| `ui/HistoryScreen.kt` | Екран локальної історії: список, порожній стан, деталі запису, видалення, очищення |
+| `data/HistoryEntry.kt` | Модель запису локальної історії |
+| `data/HistoryDbHelper.kt` | Схема локальної бази SQLite |
+| `data/HistoryRepository.kt` | Операції з базою, відокремлені від інтерфейсу |
 
 Стан екрана описаний запечатаним інтерфейсом `DiagnoseUiState`:
 `Idle`, `Loading`, `Success(result)`, `Error(message)`.
 
-Окремо від стану екрана `DiagnoseViewModel` тримає `_history: MutableStateFlow<List<DiagnoseResponse>>` —
-історію успішних діагностик у межах сесії. Новий результат додається на початок списку,
-довжина обмежена 20 записами. Помилки до історії не потрапляють. Метод `clearHistory()`
-очищує список. Історія живе лише в пам'яті й зникає після закриття застосунку;
-постійне збереження заплановане на ЛР4 (Room).
+Окремо від стану екрана `DiagnoseViewModel` тримає `_history: MutableStateFlow<List<HistoryEntry>>` —
+історію успішних діагностик, завантажену з локальної бази. Після успішної відповіді запис
+додається в базу через `HistoryRepository`, після чого список перечитується. Помилки до історії
+не потрапляють. Деталі сховища — у [local-storage.md](local-storage.md).
+
+Навігація між двома екранами реалізована станом `showHistory` у `MainActivity`
+без окремої бібліотеки навігації; апаратна кнопка «Назад» обробляється через `BackHandler`.
 
 ### Backend (`backend/`)
 
@@ -67,10 +73,13 @@ DiagnoseScreen  ──►  DiagnoseViewModel
                          │
                          ▼
                     DiagnoseViewModel → стан Success
-                         │ результат додається на початок _history
+                         │
+                         ├─► HistoryRepository.insert() → SQLite
+                         │        (лише успішний результат)
                          ▼
                     DiagnoseScreen показує картку результату
-                    і картку «Історія сесії» під нею
+                    і три останні записи історії;
+                    повний список — на екрані HistoryScreen
 ```
 
 У разі збою на будь-якому кроці стан переходить у `Error`, користувач бачить
