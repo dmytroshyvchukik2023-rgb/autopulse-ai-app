@@ -108,18 +108,20 @@ python -m pytest
 | Файл | Сценарій |
 |---|---|
 | `01-form.png` | T-1, стан Idle |
-| `02-loading.png` | T-1, стан Loading |
-| `03-result-yellow.png` | T-1, T-9 |
-| `04-result-red.png` | T-9 |
-| `05-result-green.png` | T-9 |
-| `06-error-server.png` | T-5 |
-| `07-validation.png` | T-3 |
-| `08-swagger.png` | T-4, T-13 |
+| `02-loading.png` | T-1, стан Loading, F-05 |
+| `03-result-red.png` | T-9, T-28 — червоний рівень; F-01 |
+| `04-result-yellow.png` | T-1, T-9, T-28 — жовтий рівень |
+| `05-result-green.png` | T-9, T-28 — зелений рівень |
+| `06-error-server.png` | T-5, T-12, F-03 |
+| `07-validation.png` | T-3, F-02 |
+| `08-swagger.png` | T-4, T-13, F-02 |
 | `09-session-history.png` | T-10 |
-| `03-result-red.png` | T-28, червоний рівень |
-| `04-result-yellow.png` | T-28, жовтий рівень |
-| `05-result-green.png` | T-28, зелений рівень |
-| `11-history-screen.png` | T-15, T-16 |
-| `12-history-details.png` | T-18 |
-| `13-delete-confirm.png` | T-19, T-21 |
-| `14-history-empty.png` | T-14, T-20 |
+| `10-history-screen.png` | T-15, T-16, F-07 |
+| `11-history-details.png` | T-18, F-07 |
+| `12-delete-confirm.png` | T-19, T-21 |
+| `13-history-empty.png` | T-14, T-20 |
+| `14-pytest-passed.png` | набір тестів ЛР5 (23 passed) |
+| `15-health-classifier.png` | активний провайдер класифікатора |
+| `16-pytest-29.png` | набір тестів ЛР6 (29 passed), F-04 |
+| `17-uncertain-result.png` | T-26, F-08 — ненадійний результат |
+| `18-apk-installed.png` | F-10 — встановлення та запуск APK |
