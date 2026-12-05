@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Literal, Optional
 from pydantic import BaseModel, Field, field_validator
 
 
@@ -31,3 +31,5 @@ class DiagnoseResponse(BaseModel):
     cost_uah: RangeValue
     duration_hours: RangeValue
     disclaimer: str
+    request_id: Optional[str] = None
+    diagnosed_at: Optional[str] = None
