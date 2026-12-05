@@ -1,3 +1,6 @@
+import uuid
+from datetime import datetime, timezone
+
 from fastapi import FastAPI, HTTPException, status
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
@@ -50,6 +53,8 @@ def diagnose_issue(request: DiagnoseRequest):
     try:
         system, confidence = classifier.predict(request.description)
         response = estimate_repair(request, system, confidence)
+        response.request_id = str(uuid.uuid4())
+        response.diagnosed_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
         return response
     except Exception as e:
         raise HTTPException(
