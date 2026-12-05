@@ -59,6 +59,8 @@ Swagger UI: `http://127.0.0.1:8000/docs`
 | `request_id` | string \| null | UUID4 конкретного запиту, генерується на backend |
 | `diagnosed_at` | string \| null | час діагностики в UTC, ISO 8601 (наприклад `2026-12-05T16:02:54+00:00`) |
 | `source` | string \| null | джерело результату: `model` — основний класифікатор, `rules` — класифікатор на правилах, `fallback` — резервний після збою основного |
+| `confident` | boolean | чи перевищила впевненість поріг `CONFIDENCE_THRESHOLD` (типово 0.25). При `false` поле `advice` містить пояснення, а не рекомендацію з довідника |
+| `alternatives` | array | до двох наступних за ймовірністю систем: `{ "system", "system_ua", "confidence" }` |
 
 ```json
 {
@@ -72,7 +74,12 @@ Swagger UI: `http://127.0.0.1:8000/docs`
   "disclaimer": "Увага! Усі розрахунки та оцінки є орієнтовними...",
   "request_id": "9ba76808-47b9-478c-9c9b-fb93d9a57c36",
   "diagnosed_at": "2026-12-05T16:00:19+00:00",
-  "source": "model"
+  "source": "model",
+  "confident": true,
+  "alternatives": [
+    { "system": "suspension", "system_ua": "Підвіска та ходова", "confidence": 0.21 },
+    { "system": "tires", "system_ua": "Шини та колеса", "confidence": 0.10 }
+  ]
 }
 ```
 
@@ -112,3 +119,4 @@ Swagger UI: `http://127.0.0.1:8000/docs`
 | ЛР2 | Початковий контракт | — |
 | ЛР3 | Додано `request_id` і `diagnosed_at` | Поля необов'язкові з обох боків (`Optional[str] = None` у Pydantic, `String? = null` у Kotlin), старі збірки застосунку продовжують працювати |
 | ЛР5 | Додано `source` у відповідь `/diagnose`, `classifier` у `/health`, поле `code` у помилках | Поля необов'язкові й лише додані; Gson на клієнті ігнорує невідомі поля, тому мобільний застосунок не змінювався |
+| ЛР6 | Додано `confident` і `alternatives` у відповідь `/diagnose` | Поля мають значення за замовчуванням (`true` і `[]`) з обох боків; старі збірки застосунку продовжують працювати |

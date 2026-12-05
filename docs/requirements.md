@@ -15,6 +15,7 @@
 | FR-9 | Застереження про орієнтовність оцінки в кожній відповіді | `services/diagnosis_service.py`, поле `disclaimer` |
 | FR-10 | `GET /health` з активним провайдером; конфігурація через environment variables | `api/routes/health.py`, `core/config.py`, `.env.example` |
 | FR-11 | Контрольована відповідь при збої AI-компонента: резервний класифікатор, джерело результату в полі `source` | `infrastructure/providers/fallback_classifier.py` |
+| FR-12 | Чесна поведінка за низької впевненості: прапорець `confident`, пояснювальна порада, список альтернативних систем | `sklearn_classifier.py`, `diagnosis_service.py`, `ui/UncertaintyCard.kt` |
 | FR-6 | Локальна історія: успішні результати зберігаються в SQLite, показуються списком від новіших до старіших, доступні після перезапуску; є стан порожньої історії | `data/HistoryRepository.kt`, `data/HistoryDbHelper.kt`, `ui/HistoryScreen.kt` |
 | FR-7 | Перегляд деталей запису, видалення одного запису та очищення всієї історії з підтвердженням | `ui/HistoryScreen.kt` (`DetailsDialog`, `AlertDialog`), `DiagnoseViewModel.deleteEntry()`, `clearHistory()` |
 
