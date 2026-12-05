@@ -5,8 +5,10 @@
 визначає ймовірну несправну систему, рівень терміновості, орієнтовну вартість
 і тривалість ремонту.
 
-Проєкт виконано в межах курсу «Програмування мобільних додатків»
-(Лабораторна робота №1 — концепція та архітектура, Лабораторна робота №2 — MVP).
+Проєкт виконано в межах курсу «Програмування мобільних додатків»:
+ЛР1 — концепція та архітектура, ЛР2 — MVP, ЛР3 — Knowledge Base та vibe coding,
+ЛР4 — локальні дані, ЛР5 — оптимізація архітектури (**варіант Б, backend на FastAPI**;
+сценарій `POST /diagnose`).
 
 ---
 
@@ -42,13 +44,17 @@
 autopulse-ai-app/
 ├── backend/              FastAPI + AI-компонент
 │   ├── app/
-│   │   ├── main.py            точка входу, endpoints, обробники помилок
-│   │   ├── models.py          Pydantic-моделі запиту та відповіді
-│   │   ├── config.py          конфігурація через environment variables
-│   │   ├── ai_classifier.py   TF-IDF + Logistic Regression
-│   │   ├── estimator.py       терміновість, вартість, час ремонту
-│   │   └── knowledge_base.json база знань по системах авто
+│   │   ├── main.py                 складання застосунку
+│   │   ├── api/                    роутери, обробники помилок, DI
+│   │   ├── schemas/                Pydantic-моделі запиту й відповіді
+│   │   ├── services/               сценарій діагностики та чисті функції оцінки
+│   │   ├── domain/                 моделі, помилки, Protocol-інтерфейси
+│   │   ├── infrastructure/         класифікатори та довідник
+│   │   ├── core/config.py          конфігурація через environment variables
+│   │   └── knowledge_base.json     база знань по системах авто
+│   ├── tests/                      23 тести на pytest
 │   ├── requirements.txt
+│   ├── requirements-dev.txt
 │   └── .env.example
 ├── mobile/               Android-застосунок (Kotlin, Jetpack Compose)
 │   └── app/src/main/java/com/example/autopulseai/
@@ -93,10 +99,27 @@ python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 Перевірка:
 
 - Swagger UI — http://127.0.0.1:8000/docs
-- Health check — http://127.0.0.1:8000/health
+- Health check — http://127.0.0.1:8000/health (поле `classifier` показує активну реалізацію)
 
-За потреби скопіюйте `.env.example` у `.env` і змініть параметри
-(`APP_HOST`, `APP_PORT`, `API_TITLE`, `API_VERSION`). Файл `.env` у репозиторій не потрапляє.
+### Тести backend
+
+```bash
+cd backend
+pip install -r requirements-dev.txt
+python -m pytest
+```
+
+Очікуваний результат: **23 passed**. Тести не потребують мережі й не навчають ML-модель.
+
+За потреби скопіюйте `.env.example` у `.env` і змініть параметри.
+Файл `.env` у репозиторій не потрапляє.
+
+| Змінна | Типово | Призначення |
+|---|---|---|
+| `APP_HOST`, `APP_PORT` | `0.0.0.0`, `8000` | Адреса сервісу |
+| `CLASSIFIER_PROVIDER` | `sklearn` | Реалізація класифікатора: `sklearn` або `keyword` |
+| `ENABLE_FALLBACK` | `true` | Резервний класифікатор при збої основного |
+| `CURRENT_YEAR` | `2026` | Рік, відносно якого рахується вік авто |
 
 ---
 
@@ -177,6 +200,7 @@ adb reverse tcp:8000 tcp:8000
 - [docs/ai-instructions.md](docs/ai-instructions.md) — правила роботи coding agent
 - [docs/vibe-coding-report.md](docs/vibe-coding-report.md) — порівняння планів з контекстом і без
 - [docs/local-storage.md](docs/local-storage.md) — локальне сховище: вибір технології, структура запису, що не зберігається
+- [docs/refactoring-report.md](docs/refactoring-report.md) — ЛР5: проблеми початкової реалізації, нові межі відповідальності, інтерфейс і реалізації, тести, висновки
 
 ---
 

@@ -8,12 +8,13 @@
 |---|---|---|
 | FR-1 | Введення даних: марка, рік, пробіг, опис симптому; перевірка коректності зі зрозумілим повідомленням | `DiagnoseScreen.kt`, `DiagnoseViewModel.diagnose()`, `models.py` |
 | FR-2 | Запит `POST /diagnose` і стани Idle / Loading / Success / Error з можливістю повтору без перезапуску | `DiagnoseViewModel`, `DiagnoseUiState`, `DiagnoseScreen.kt` |
-| FR-3 | AI-визначення системи авто за описом (7 класів) | `ai_classifier.py` |
-| FR-4 | Рівень терміновості green / yellow / red з рекомендацією | `estimator.py` |
-| FR-5 | Орієнтовний діапазон вартості й тривалості ремонту | `estimator.py`, `knowledge_base.json` |
-| FR-8 | Безпечна обробка помилок: користувач не бачить технічних деталей | `main.py` (обробники), `DiagnoseViewModel` (`catch`) |
-| FR-9 | Застереження про орієнтовність оцінки в кожній відповіді | `estimator.py`, поле `disclaimer` |
-| FR-10 | `GET /health`; конфігурація через environment variables | `main.py`, `config.py`, `.env.example` |
+| FR-3 | AI-визначення системи авто за описом (7 класів) | `infrastructure/providers/sklearn_classifier.py` |
+| FR-4 | Рівень терміновості green / yellow / red з рекомендацією | `services/estimation.py` |
+| FR-5 | Орієнтовний діапазон вартості й тривалості ремонту | `services/estimation.py`, `knowledge_base.json` |
+| FR-8 | Безпечна обробка помилок: користувач не бачить технічних деталей | `api/error_handlers.py`, `DiagnoseViewModel` (`catch`) |
+| FR-9 | Застереження про орієнтовність оцінки в кожній відповіді | `services/diagnosis_service.py`, поле `disclaimer` |
+| FR-10 | `GET /health` з активним провайдером; конфігурація через environment variables | `api/routes/health.py`, `core/config.py`, `.env.example` |
+| FR-11 | Контрольована відповідь при збої AI-компонента: резервний класифікатор, джерело результату в полі `source` | `infrastructure/providers/fallback_classifier.py` |
 | FR-6 | Локальна історія: успішні результати зберігаються в SQLite, показуються списком від новіших до старіших, доступні після перезапуску; є стан порожньої історії | `data/HistoryRepository.kt`, `data/HistoryDbHelper.kt`, `ui/HistoryScreen.kt` |
 | FR-7 | Перегляд деталей запису, видалення одного запису та очищення всієї історії з підтвердженням | `ui/HistoryScreen.kt` (`DetailsDialog`, `AlertDialog`), `DiagnoseViewModel.deleteEntry()`, `clearHistory()` |
 
@@ -22,7 +23,7 @@
 | ID | Вимога | Статус | Коментар |
 |---|---|---|---|
 | — | Підвищений рівень ЛР4: збереження запиту без мережі зі статусом «очікує» та ручна повторна відправка | Не реалізовано | Виконувався базовий рівень; поле `status` закладене в схему бази на майбутнє |
-| — | Автоматизовані тести | Не реалізовано | Заплановано на ЛР5 разом із рефакторингом архітектури |
+| — | Автоматизовані тести мобільної частини | Не реалізовано | У ЛР5 виконувався варіант Б; backend покритий 23 тестами |
 
 ## Критерії готовності поточної версії
 

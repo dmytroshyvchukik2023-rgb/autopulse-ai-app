@@ -35,16 +35,28 @@ Kotlin, Jetpack Compose, Material 3.
 
 ### Backend (`backend/`)
 
-Python, FastAPI, Pydantic v2, scikit-learn.
+Python, FastAPI, Pydantic v2, scikit-learn. Після рефакторингу (ЛР5) розділений на шари;
+докладно — у [refactoring-report.md](refactoring-report.md).
 
-| Файл | Відповідальність |
-|---|---|
-| `app/main.py` | Створення застосунку, CORS, endpoints `/health` і `/diagnose`, обробники помилок, генерація `request_id` і `diagnosed_at` |
-| `app/models.py` | Pydantic-моделі запиту й відповіді, валідація полів |
-| `app/config.py` | Налаштування через environment variables (`pydantic-settings`) |
-| `app/ai_classifier.py` | AI-компонент: TF-IDF + Logistic Regression, навчання при старті |
-| `app/estimator.py` | Рівень терміновості, вартість, тривалість, застереження |
-| `app/knowledge_base.json` | База знань: діапазони вартості й часу по системах авто |
+| Шар | Файл | Відповідальність |
+|---|---|---|
+| Складання | `app/main.py` | Створення застосунку, CORS, реєстрація обробників помилок і роутерів |
+| HTTP | `app/api/routes/health.py` | `GET /health`, показує активний провайдер класифікатора |
+| HTTP | `app/api/routes/diagnose.py` | `POST /diagnose`: запит → сервіс → відповідь, генерація `request_id` і часу |
+| HTTP | `app/api/error_handlers.py` | Перетворення доменних помилок на HTTP-коди |
+| HTTP | `app/api/dependencies.py` | Composition root: складання конкретних реалізацій, DI через `Depends` |
+| Схеми | `app/schemas/diagnose.py` | Pydantic-моделі запиту й відповіді, валідація меж, мапери в домен і назад |
+| Прикладний | `app/services/diagnosis_service.py` | Сценарій діагностики; не знає про FastAPI та scikit-learn |
+| Прикладний | `app/services/estimation.py` | Чисті функції терміновості, вікового коефіцієнта та вартості |
+| Домен | `app/domain/models.py` | `SymptomInput`, `Prediction`, `Diagnosis`, `ValueRange` |
+| Домен | `app/domain/errors.py` | `DomainError` та нащадки, без жодного `HTTPException` |
+| Домен | `app/domain/interfaces.py` | `Protocol`: `SystemClassifier`, `KnowledgeBase` |
+| Інфраструктура | `app/infrastructure/providers/sklearn_classifier.py` | Реальний класифікатор; єдине місце імпорту scikit-learn |
+| Інфраструктура | `app/infrastructure/providers/keyword_classifier.py` | Друга реалізація на правилах: резерв у продакшені, fake у тестах |
+| Інфраструктура | `app/infrastructure/providers/fallback_classifier.py` | Декоратор «основний + резервний» |
+| Інфраструктура | `app/infrastructure/knowledge_base.py` | `JsonKnowledgeBase` і `InMemoryKnowledgeBase` |
+| Конфігурація | `app/core/config.py` | Провайдер, прапорець fallback, параметри, секрети |
+| Тести | `backend/tests/` | 23 тести на pytest без мережі й без реальної моделі |
 
 ## Потік даних
 
@@ -59,17 +71,19 @@ DiagnoseScreen  ──►  DiagnoseViewModel
                     RetrofitClient / ApiService
                          │ POST /diagnose (JSON)
                          ▼
-                    FastAPI main.py
-                         │ валідація Pydantic (models.py)
+                    api/routes/diagnose.py
+                         │ валідація Pydantic (schemas/diagnose.py)
+                         │ схема → доменна модель SymptomInput
                          ▼
-                    ai_classifier.predict(description)
-                         │ система + впевненість
+                    services/diagnosis_service.py
+                         ├─► SystemClassifier.predict()  (Protocol)
+                         │      ├── SklearnClassifier    (реальний)
+                         │      └── KeywordClassifier    (резервний / fake)
+                         ├─► KnowledgeBase.get()         (Protocol)
+                         └─► services/estimation.py      (чисті функції)
+                         │ доменна модель Diagnosis
                          ▼
-                    estimator.estimate_repair()
-                         │ терміновість, вартість, час, застереження
-                         │ дані з knowledge_base.json
-                         ▼
-                    JSON-відповідь
+                    schemas → JSON-відповідь
                          │
                          ▼
                     DiagnoseViewModel → стан Success
