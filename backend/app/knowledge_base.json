@@ -1,0 +1,51 @@
+{
+  "brakes": {
+    "system": "brakes",
+    "system_ua": "Гальмівна система",
+    "cost_uah": { "min": 1200, "max": 6500 },
+    "duration_hours": { "min": 1.0, "max": 4.0 },
+    "default_advice": "Перевірте стан гальмівних колодок, дисків та рівня гальмівної рідини."
+  },
+  "suspension": {
+    "system": "suspension",
+    "system_ua": "Підвіска та ходова",
+    "cost_uah": { "min": 1500, "max": 12000 },
+    "duration_hours": { "min": 1.5, "max": 6.0 },
+    "default_advice": "Рекомендується діагностика амортизаторів, сайлентблоків та важелів на підйомнику."
+  },
+  "engine": {
+    "system": "engine",
+    "system_ua": "Двигун",
+    "cost_uah": { "min": 3000, "max": 25000 },
+    "duration_hours": { "min": 2.0, "max": 12.0 },
+    "default_advice": "Зверніться до моториста для перевірки компресії, системи запалювання та діагностики помилок ЕБУ."
+  },
+  "transmission": {
+    "system": "transmission",
+    "system_ua": "Трансмісія та КПП",
+    "cost_uah": { "min": 4000, "max": 35000 },
+    "duration_hours": { "min": 3.0, "max": 16.0 },
+    "default_advice": "Перевірте рівень та стан трансмісійної рідини, роботу зчеплення або коробки передач."
+  },
+  "electrics": {
+    "system": "electrics",
+    "system_ua": "Електрообладнання",
+    "cost_uah": { "min": 800, "max": 5000 },
+    "duration_hours": { "min": 0.5, "max": 3.5 },
+    "default_advice": "Перевірте акумулятор, генератор, запобіжники та стан проводки."
+  },
+  "tires": {
+    "system": "tires",
+    "system_ua": "Шини та колеса",
+    "cost_uah": { "min": 400, "max": 3000 },
+    "duration_hours": { "min": 0.3, "max": 1.5 },
+    "default_advice": "Перевірте тиск у шинах, балансування коліс та стан протекторів."
+  },
+  "cooling": {
+    "system": "cooling",
+    "system_ua": "Система охолодження",
+    "cost_uah": { "min": 1000, "max": 7000 },
+    "duration_hours": { "min": 1.0, "max": 4.0 },
+    "default_advice": "Перевірте рівень охолоджувальної рідини, герметичність радіатора та роботу термостата."
+  }
+}
