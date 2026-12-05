@@ -11,8 +11,8 @@ Kotlin, Jetpack Compose, Material 3.
 | Файл | Відповідальність |
 |---|---|
 | `MainActivity.kt` | Точка входу, встановлює тему й екран |
-| `ui/DiagnoseScreen.kt` | Форма введення, відображення станів і результату |
-| `ui/DiagnoseViewModel.kt` | Стан екрана (`StateFlow`), валідація полів, виклик API, обробка помилок |
+| `ui/DiagnoseScreen.kt` | Форма введення, відображення станів, результату та історії сесії (`HistorySection`, `HistoryRow`) |
+| `ui/DiagnoseViewModel.kt` | Стан екрана (`StateFlow`), валідація полів, виклик API, обробка помилок, історія сесії |
 | `ui/theme/` | Кольори, типографіка, тема Material 3 |
 | `network/ApiService.kt` | Опис endpoint для Retrofit |
 | `network/RetrofitClient.kt` | Налаштування Retrofit, Gson, OkHttp, таймаути, `BASE_URL` з `BuildConfig` |
@@ -21,13 +21,19 @@ Kotlin, Jetpack Compose, Material 3.
 Стан екрана описаний запечатаним інтерфейсом `DiagnoseUiState`:
 `Idle`, `Loading`, `Success(result)`, `Error(message)`.
 
+Окремо від стану екрана `DiagnoseViewModel` тримає `_history: MutableStateFlow<List<DiagnoseResponse>>` —
+історію успішних діагностик у межах сесії. Новий результат додається на початок списку,
+довжина обмежена 20 записами. Помилки до історії не потрапляють. Метод `clearHistory()`
+очищує список. Історія живе лише в пам'яті й зникає після закриття застосунку;
+постійне збереження заплановане на ЛР4 (Room).
+
 ### Backend (`backend/`)
 
 Python, FastAPI, Pydantic v2, scikit-learn.
 
 | Файл | Відповідальність |
 |---|---|
-| `app/main.py` | Створення застосунку, CORS, endpoints `/health` і `/diagnose`, обробники помилок |
+| `app/main.py` | Створення застосунку, CORS, endpoints `/health` і `/diagnose`, обробники помилок, генерація `request_id` і `diagnosed_at` |
 | `app/models.py` | Pydantic-моделі запиту й відповіді, валідація полів |
 | `app/config.py` | Налаштування через environment variables (`pydantic-settings`) |
 | `app/ai_classifier.py` | AI-компонент: TF-IDF + Logistic Regression, навчання при старті |
@@ -61,8 +67,10 @@ DiagnoseScreen  ──►  DiagnoseViewModel
                          │
                          ▼
                     DiagnoseViewModel → стан Success
+                         │ результат додається на початок _history
                          ▼
                     DiagnoseScreen показує картку результату
+                    і картку «Історія сесії» під нею
 ```
 
 У разі збою на будь-якому кроці стан переходить у `Error`, користувач бачить

@@ -24,6 +24,11 @@
 Екран має чотири стани: початковий, завантаження, успіх і помилка.
 З екрана помилки можна повторити запит без перезапуску застосунку.
 
+Під карткою результату показується **історія діагностик у межах сесії**: список попередніх
+успішних результатів, новіші зверху, з рівнем терміновості, часом діагностики
+та ідентифікатором запиту. Кнопка «Очистити» прибирає список. Історія зберігається
+в пам'яті застосунку й зникає після його закриття.
+
 ---
 
 ## Структура репозиторію
@@ -138,6 +143,10 @@ adb reverse tcp:8000 tcp:8000
 | `GET` | `/health` | Перевірка доступності сервісу |
 | `POST` | `/diagnose` | Основний сценарій: опис симптому → діагноз |
 
+Відповідь `POST /diagnose` містить, окрім результату діагностики, поля `request_id` (UUID запиту)
+і `diagnosed_at` (час у UTC, ISO 8601). Обидва необов'язкові — старі збірки застосунку
+залишаються сумісними.
+
 Повний опис полів, прикладів запитів, відповідей і кодів помилок — у [docs/API.md](docs/API.md).
 
 ---
@@ -148,6 +157,19 @@ adb reverse tcp:8000 tcp:8000
 - [docs/AI_TESTS.md](docs/AI_TESTS.md) — перевірка AI-функції на тестових прикладах і обов'язкові тест-сценарії
 - [docs/LIMITATIONS.md](docs/LIMITATIONS.md) — обмеження поточної версії MVP
 - [docs/screenshots/](docs/screenshots/) — скріншоти завершеного сценарію
+
+### Knowledge Base (Лабораторна робота №3)
+
+- [docs/project-overview.md](docs/project-overview.md) — проблема, користувач, основний сценарій, межі MVP
+- [docs/requirements.md](docs/requirements.md) — реалізовані й незавершені вимоги, критерії готовності
+- [docs/architecture.md](docs/architecture.md) — компоненти, потік даних, схема
+- [docs/api-contract.md](docs/api-contract.md) — контракт API та правила його зміни
+- [docs/ai-component.md](docs/ai-component.md) — призначення, формат даних, обмеження, fallback
+- [docs/testing.md](docs/testing.md) — команди запуску та обов'язкові сценарії перевірки
+- [docs/known-limitations.md](docs/known-limitations.md) — технічний борг і ризики
+- [docs/decisions.md](docs/decisions.md) — журнал технічних рішень
+- [docs/ai-instructions.md](docs/ai-instructions.md) — правила роботи coding agent
+- [docs/vibe-coding-report.md](docs/vibe-coding-report.md) — порівняння планів з контекстом і без
 
 ---
 
