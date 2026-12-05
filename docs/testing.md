@@ -116,7 +116,6 @@ python -m pytest
 | `07-validation.png` | T-3 |
 | `08-swagger.png` | T-4, T-13 |
 | `09-session-history.png` | T-10 |
-| `10-history-cleared.png` | T-11 |
 | `03-result-red.png` | T-28, червоний рівень |
 | `04-result-yellow.png` | T-28, жовтий рівень |
 | `05-result-green.png` | T-28, зелений рівень |

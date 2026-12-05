@@ -200,19 +200,26 @@ fun DiagnoseScreen(
 @Composable
 fun ResultCard(result: DiagnoseResponse) {
     val urgencyKey = result.urgency.lowercase()
-    val urgencyColor = when (urgencyKey) {
-        "red" -> Color(0xFFD32F2F)
-        "yellow" -> Color(0xFFED6C02)
+    // Ненадійний результат не може давати впевнене «можна їхати».
+    // Червоний рівень залишається червоним завжди — він рахується правилами.
+    val uncertain = !result.confident && urgencyKey != "red"
+
+    val urgencyColor = when {
+        urgencyKey == "red" -> Color(0xFFD32F2F)
+        urgencyKey == "yellow" -> Color(0xFFED6C02)
+        uncertain -> Color(0xFF6E6E78)
         else -> Color(0xFF2E7D32)
     }
-    val urgencyLabel = when (urgencyKey) {
-        "red" -> "НЕГАЙНО"
-        "yellow" -> "ОБЕРЕЖНО"
+    val urgencyLabel = when {
+        urgencyKey == "red" -> "НЕГАЙНО"
+        urgencyKey == "yellow" -> "ОБЕРЕЖНО"
+        uncertain -> "НЕВИЗНАЧЕНО"
         else -> "МОЖНА ЇХАТИ"
     }
-    val urgencyText = when (urgencyKey) {
-        "red" -> "Червоний — не рухатись, потрібен евакуатор"
-        "yellow" -> "Жовтий — їхати обережно до СТО"
+    val urgencyText = when {
+        urgencyKey == "red" -> "Червоний — не рухатись, потрібен евакуатор"
+        urgencyKey == "yellow" -> "Жовтий — їхати обережно до СТО"
+        uncertain -> "Не визначено: опис надто загальний для оцінки ризику"
         else -> "Зелений — можна їхати"
     }
 
@@ -268,7 +275,11 @@ fun ResultCard(result: DiagnoseResponse) {
             )
 
             Text(
-                text = "Система: ${result.systemUa} (${result.system})",
+                text = if (uncertain) {
+                    "Найімовірніша система: ${result.systemUa} (${result.system}) — не підтверджено"
+                } else {
+                    "Система: ${result.systemUa} (${result.system})"
+                },
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.SemiBold
             )
@@ -283,17 +294,25 @@ fun ResultCard(result: DiagnoseResponse) {
                 style = MaterialTheme.typography.bodyMedium
             )
 
-            Text(
-                text = "Орієнтовна вартість: ${result.costUah.min.toInt()} – ${result.costUah.max.toInt()} грн",
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium
-            )
+            if (uncertain) {
+                Text(
+                    text = "Орієнтовну вартість і час ремонту не показано: " +
+                            "поки система не визначена надійно, така оцінка вводила б в оману.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium
+                )
+            } else {
+                Text(
+                    text = "Орієнтовна вартість: ${result.costUah.min.toInt()} – ${result.costUah.max.toInt()} грн",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium
+                )
 
-            Text(
-                text = "Час ремонту: ${result.durationHours.min} - ${result.durationHours.max} год.",
-                style = MaterialTheme.typography.bodyMedium
-            )
-
+                Text(
+                    text = "Час ремонту: ${result.durationHours.min} - ${result.durationHours.max} год.",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
             Spacer(modifier = Modifier.height(4.dp))
 
             // Disclaimer
