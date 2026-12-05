@@ -50,5 +50,11 @@ data class DiagnoseResponse(
     val durationHours: RangeDto,
 
     @SerializedName("disclaimer")
-    val disclaimer: String
+    val disclaimer: String,
+
+    @SerializedName("request_id")
+    val requestId: String? = null,
+
+    @SerializedName("diagnosed_at")
+    val diagnosedAt: String? = null
 )
