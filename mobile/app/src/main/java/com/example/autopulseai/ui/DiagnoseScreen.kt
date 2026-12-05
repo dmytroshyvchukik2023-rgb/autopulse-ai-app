@@ -16,11 +16,13 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.autopulseai.network.DiagnoseResponse
+import com.example.autopulseai.data.HistoryEntry
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DiagnoseScreen(
     viewModel: DiagnoseViewModel,
+    onOpenHistory: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -189,7 +191,7 @@ fun DiagnoseScreen(
                 }
             }
 
-            HistorySection(history = history, onClear = { viewModel.clearHistory() })
+            HistorySection(history = history, onOpen = onOpenHistory)
         }
     }
 }
@@ -332,7 +334,7 @@ fun ErrorCard(
 }
 
 @Composable
-fun HistorySection(history: List<DiagnoseResponse>, onClear: () -> Unit) {
+fun HistorySection(history: List<HistoryEntry>, onOpen: () -> Unit) {
     if (history.isEmpty()) return
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -349,12 +351,12 @@ fun HistorySection(history: List<DiagnoseResponse>, onClear: () -> Unit) {
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
-                TextButton(onClick = onClear) {
-                    Text("Очистити")
+                TextButton(onClick = onOpen) {
+                    Text("Відкрити")
                 }
             }
             Spacer(modifier = Modifier.height(8.dp))
-            history.forEach { item ->
+            history.take(3).forEach { item ->
                 HistoryRow(item)
                 HorizontalDivider()
             }
@@ -363,7 +365,7 @@ fun HistorySection(history: List<DiagnoseResponse>, onClear: () -> Unit) {
 }
 
 @Composable
-fun HistoryRow(item: DiagnoseResponse) {
+fun HistoryRow(item: HistoryEntry) {
     val color = when (item.urgency.lowercase()) {
         "red" -> Color(0xFFD32F2F)
         "yellow" -> Color(0xFFED6C02)
@@ -381,7 +383,7 @@ fun HistoryRow(item: DiagnoseResponse) {
             )
         }
         Text(
-            text = (item.diagnosedAt ?: "—") + " · " + (item.requestId?.take(8) ?: "—"),
+            text = item.diagnosedAt.ifEmpty { "—" } + " · " + (item.requestId?.take(8) ?: "—"),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
