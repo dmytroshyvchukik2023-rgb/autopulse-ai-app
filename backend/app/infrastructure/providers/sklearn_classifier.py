@@ -1,6 +1,14 @@
+"""Реальна реалізація SystemClassifier на scikit-learn.
+
+Конкретна ML-бібліотека використовується ЛИШЕ в цьому файлі.
+"""
+
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
+
+from app.domain.errors import ClassifierUnavailable
+from app.domain.models import Prediction
 
 
 TRAINING_DATA = [
@@ -68,35 +76,37 @@ TRAINING_DATA = [
     ("перегрів двигуна в затоці", "cooling"),
 ]
 
+class SklearnClassifier:
+    """TF-IDF + Logistic Regression. Навчається один раз при створенні."""
 
-class CarIssueClassifier:
-    def __init__(self):
-        self.pipeline = Pipeline([
-            ("tfidf", TfidfVectorizer(ngram_range=(1, 2), lowercase=True)),
-            ("clf", LogisticRegression(max_iter=500, C=2.0))
-        ])
+    name = "sklearn"
+
+    def __init__(self, training_data: list[tuple[str, str]] | None = None):
+        self._data = training_data or TRAINING_DATA
+        self._pipeline = Pipeline(
+            [
+                ("tfidf", TfidfVectorizer(ngram_range=(1, 2), lowercase=True)),
+                ("clf", LogisticRegression(max_iter=500, C=2.0)),
+            ]
+        )
         self._train()
 
-    def _train(self):
-        X = [item[0] for item in TRAINING_DATA]
-        y = [item[1] for item in TRAINING_DATA]
-        self.pipeline.fit(X, y)
+    def _train(self) -> None:
+        texts = [item[0] for item in self._data]
+        labels = [item[1] for item in self._data]
+        self._pipeline.fit(texts, labels)
 
-    def predict(self, text: str) -> tuple[str, float]:
-        if not text or not text.strip():
-            return "engine", 0.5
-        
-        probas = self.pipeline.predict_proba([text])[0]
-        classes = self.pipeline.classes_
-        
-        max_idx = probas.argmax()
-        predicted_system = str(classes[max_idx])
-        confidence = float(probas[max_idx])
-        
-        # Ensure confidence is within bounds
-        confidence = max(0.1, min(0.99, confidence))
-        return predicted_system, confidence
+    def predict(self, description: str) -> Prediction:
+        text = (description or "").strip()
+        if not text:
+            raise ClassifierUnavailable("Порожній опис не може бути класифікований.")
 
+        try:
+            probabilities = self._pipeline.predict_proba([text])[0]
+            classes = self._pipeline.classes_
+        except Exception as exc:  # pragma: no cover - захист від збою бібліотеки
+            raise ClassifierUnavailable() from exc
 
-# Global classifier instance
-classifier = CarIssueClassifier()
+        index = probabilities.argmax()
+        confidence = max(0.1, min(0.99, float(probabilities[index])))
+        return Prediction(system=str(classes[index]), confidence=confidence, source="model")
