@@ -1,6 +1,8 @@
 package com.example.autopulseai.ui
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -23,6 +25,7 @@ fun DiagnoseScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val validationError by viewModel.validationError.collectAsState()
+    val history by viewModel.history.collectAsState()
 
     var makeText by remember { mutableStateOf(viewModel.make) }
     var yearText by remember { mutableStateOf(viewModel.year) }
@@ -185,6 +188,8 @@ fun DiagnoseScreen(
                     // Initial empty state
                 }
             }
+
+            HistorySection(history = history, onClear = { viewModel.clearHistory() })
         }
     }
 }
@@ -323,5 +328,62 @@ fun ErrorCard(
                 Text("Спробувати ще раз")
             }
         }
+    }
+}
+
+@Composable
+fun HistorySection(history: List<DiagnoseResponse>, onClear: () -> Unit) {
+    if (history.isEmpty()) return
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Історія сесії (" + history.size + ")",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                TextButton(onClick = onClear) {
+                    Text("Очистити")
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            history.forEach { item ->
+                HistoryRow(item)
+                HorizontalDivider()
+            }
+        }
+    }
+}
+
+@Composable
+fun HistoryRow(item: DiagnoseResponse) {
+    val color = when (item.urgency.lowercase()) {
+        "red" -> Color(0xFFD32F2F)
+        "yellow" -> Color(0xFFED6C02)
+        else -> Color(0xFF2E7D32)
+    }
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(modifier = Modifier.size(10.dp).background(color, CircleShape))
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = item.systemUa,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Text(
+            text = (item.diagnosedAt ?: "—") + " · " + (item.requestId?.take(8) ?: "—"),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
