@@ -1,7 +1,10 @@
 package com.example.autopulseai.ui
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.autopulseai.data.HistoryEntry
+import com.example.autopulseai.data.HistoryRepository
 import com.example.autopulseai.network.DiagnoseRequest
 import com.example.autopulseai.network.DiagnoseResponse
 import com.example.autopulseai.network.RetrofitClient
@@ -21,7 +24,9 @@ sealed interface DiagnoseUiState {
     data class Error(val message: String) : DiagnoseUiState
 }
 
-class DiagnoseViewModel : ViewModel() {
+class DiagnoseViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val repository = HistoryRepository(application)
 
     private val _uiState = MutableStateFlow<DiagnoseUiState>(DiagnoseUiState.Idle)
     val uiState: StateFlow<DiagnoseUiState> = _uiState.asStateFlow()
@@ -36,11 +41,45 @@ class DiagnoseViewModel : ViewModel() {
     private val _validationError = MutableStateFlow<String?>(null)
     val validationError: StateFlow<String?> = _validationError.asStateFlow()
 
-    private val _history = MutableStateFlow<List<DiagnoseResponse>>(emptyList())
-    val history: StateFlow<List<DiagnoseResponse>> = _history.asStateFlow()
+    private val _history = MutableStateFlow<List<HistoryEntry>>(emptyList())
+    val history: StateFlow<List<HistoryEntry>> = _history.asStateFlow()
+
+    private val _historyLoading = MutableStateFlow(false)
+    val historyLoading: StateFlow<Boolean> = _historyLoading.asStateFlow()
+
+    private val _selectedEntry = MutableStateFlow<HistoryEntry?>(null)
+    val selectedEntry: StateFlow<HistoryEntry?> = _selectedEntry.asStateFlow()
+
+    init {
+        loadHistory()
+    }
+
+    fun loadHistory() {
+        viewModelScope.launch {
+            _historyLoading.value = true
+            _history.value = repository.getAll()
+            _historyLoading.value = false
+        }
+    }
+
+    fun selectEntry(entry: HistoryEntry?) {
+        _selectedEntry.value = entry
+    }
+
+    fun deleteEntry(id: Long) {
+        viewModelScope.launch {
+            repository.deleteById(id)
+            _selectedEntry.value = null
+            _history.value = repository.getAll()
+        }
+    }
 
     fun clearHistory() {
-        _history.value = emptyList()
+        viewModelScope.launch {
+            repository.clearAll()
+            _selectedEntry.value = null
+            _history.value = repository.getAll()
+        }
     }
 
     fun resetState() {
@@ -88,7 +127,7 @@ class DiagnoseViewModel : ViewModel() {
                 if (response.isSuccessful && response.body() != null) {
                     val body = response.body()!!
                     _uiState.value = DiagnoseUiState.Success(body)
-                    _history.value = (listOf(body) + _history.value).take(20)
+                    saveToHistory(request, body)
                 } else {
                     val message = when (response.code()) {
                         422 -> "Некоректні дані. Перевірте марку, рік, пробіг та опис симптому."
@@ -109,5 +148,31 @@ class DiagnoseViewModel : ViewModel() {
                 _uiState.value = DiagnoseUiState.Error("Сталася непередбачена помилка: ${e.localizedMessage ?: e.toString()}")
             }
         }
+    }
+
+    /**
+     * Зберігає ЛИШЕ успішний результат. Помилки backend та неповні відповіді
+     * у локальну історію не потрапляють.
+     */
+    private suspend fun saveToHistory(request: DiagnoseRequest, result: DiagnoseResponse) {
+        val entry = HistoryEntry(
+            diagnosedAt = result.diagnosedAt ?: "",
+            requestId = result.requestId,
+            make = request.make,
+            year = request.year,
+            mileageKm = request.mileageKm,
+            description = request.description,
+            system = result.system,
+            systemUa = result.systemUa,
+            urgency = result.urgency,
+            advice = result.advice,
+            confidence = result.confidence,
+            costMin = result.costUah.min,
+            costMax = result.costUah.max,
+            durationMin = result.durationHours.min,
+            durationMax = result.durationHours.max
+        )
+        repository.insert(entry)
+        _history.value = repository.getAll()
     }
 }
